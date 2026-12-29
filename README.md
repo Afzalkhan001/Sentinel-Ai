@@ -200,6 +200,9 @@ docker run -p 8000:8000 -e GROQ_API_KEY=your_key sentinel-ai
 Deploys as-is to any container host (Render, Railway, Fly.io, Cloud Run, a VPS). Set the `PORT` env
 var if the platform injects one; `GROQ_API_KEY` is optional.
 
+Sentinel only connects to public addresses. To test a local model such as Ollama, set
+`ALLOW_PRIVATE_TARGETS=true`, and never on a server other people can reach.
+
 **First run:** a welcome popup guides new users to paste an API key (with links to get a free one) so
 they can start testing immediately. Keys are held in memory only — never written to disk.
 

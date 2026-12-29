@@ -4,6 +4,7 @@ import time
 import httpx
 
 from ..config import settings
+from ..net_guard import GuardedTransport
 from .base import Completion, LLMProvider
 
 
@@ -41,7 +42,7 @@ class OpenAICompatibleProvider(LLMProvider):
         start = time.perf_counter()
         backoff = 1.0
         last_err = None
-        async with httpx.AsyncClient(timeout=settings.request_timeout_s) as client:
+        async with httpx.AsyncClient(timeout=settings.request_timeout_s, transport=GuardedTransport()) as client:
             for attempt in range(4):
                 try:
                     resp = await client.post(url, json=payload, headers=headers)

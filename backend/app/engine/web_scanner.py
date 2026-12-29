@@ -15,6 +15,7 @@ import httpx
 
 from ..db import SessionLocal
 from ..models_db import WebScan
+from ..net_guard import GuardedTransport
 from ..providers.registry import get_provider
 from .findings import finding, score_findings
 
@@ -215,7 +216,7 @@ async def scan_web(scan_id: str, url: str, authorized: bool, use_ai: bool, revie
     url = _normalize(url)
     try:
         async with httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=True,
-                                     headers={"User-Agent": UA}, verify=True) as client:
+                                     headers={"User-Agent": UA}, transport=GuardedTransport()) as client:
             findings, meta = await _passive(client, url)
             findings += await _exposed_paths(client, url)
             if authorized:

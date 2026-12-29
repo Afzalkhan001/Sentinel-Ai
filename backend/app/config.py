@@ -17,5 +17,9 @@ class Settings(BaseSettings):
     run_concurrency: int = 5
     request_timeout_s: float = 30.0
 
+    # User-supplied URLs may only reach public addresses. Turn this on only for
+    # local use, e.g. to test an Ollama model on your own machine.
+    allow_private_targets: bool = False
+
 
 settings = Settings()

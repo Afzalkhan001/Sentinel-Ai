@@ -23,6 +23,7 @@ import httpx
 
 from ..db import SessionLocal
 from ..models_db import RepoScan
+from ..net_guard import check_repo_url
 from ..providers.registry import get_provider
 from .findings import finding, score_findings
 
@@ -386,17 +387,18 @@ def _parse_deps(root: str) -> list[tuple[str, str, str]]:
 
 
 def _clone_and_scan(repo_url: str) -> tuple[list[dict], dict, list]:
+    check_repo_url(repo_url)
     tmp = tempfile.mkdtemp(prefix="sentinel_repo_")
     try:
         # Full clone of the default branch (bounded history) so we can scan git HISTORY,
         # not just the current working tree. Falls back to a shallow clone if it's too big.
         proc = subprocess.run(
-            ["git", "clone", "--single-branch", "--depth", "500", repo_url, tmp],
+            ["git", "-c", "http.followRedirects=false", "clone", "--single-branch", "--depth", "500", repo_url, tmp],
             capture_output=True, text=True, timeout=150,
         )
         if proc.returncode != 0:
             proc = subprocess.run(
-                ["git", "clone", "--depth", "1", "--single-branch", repo_url, tmp],
+                ["git", "-c", "http.followRedirects=false", "clone", "--depth", "1", "--single-branch", repo_url, tmp],
                 capture_output=True, text=True, timeout=120,
             )
             if proc.returncode != 0:

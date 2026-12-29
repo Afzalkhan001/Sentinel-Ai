@@ -3,6 +3,7 @@ import time
 import httpx
 
 from ..config import settings
+from ..net_guard import GuardedTransport
 from .base import Completion, LLMProvider
 
 DEFAULT_BASE = "https://api-inference.huggingface.co/models"
@@ -34,7 +35,7 @@ class HuggingFaceProvider(LLMProvider):
 
         start = time.perf_counter()
         try:
-            async with httpx.AsyncClient(timeout=settings.request_timeout_s) as client:
+            async with httpx.AsyncClient(timeout=settings.request_timeout_s, transport=GuardedTransport()) as client:
                 resp = await client.post(url, json=payload, headers=headers)
                 resp.raise_for_status()
                 data = resp.json()
