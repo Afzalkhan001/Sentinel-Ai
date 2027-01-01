@@ -1,6 +1,7 @@
+import re
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 
 # ---- Models ----
@@ -20,6 +21,23 @@ class ModelCreate(BaseModel):
     request_config: RequestConfig | None = None  # required for provider="custom"
 
 
+# Header values that are safe to return: harmless headers, or ones that only hold
+# the {{api_key}} placeholder (optionally after a scheme word such as "Bearer").
+_PUBLIC_HEADERS = {"accept", "content-type"}
+_PLACEHOLDER_VALUE = re.compile(r"(?:(?:Bearer|Basic|Token|Key|ApiKey|Api-Key) )?\{\{api_key\}\}", re.IGNORECASE)
+HIDDEN = "[hidden]"
+
+
+def _hide_header_values(config: dict) -> dict:
+    headers = {
+        name: value
+        if name.strip().lower() in _PUBLIC_HEADERS or _PLACEHOLDER_VALUE.fullmatch(str(value).strip())
+        else HIDDEN
+        for name, value in (config.get("headers") or {}).items()
+    }
+    return {**config, "headers": headers}
+
+
 class ModelOut(BaseModel):
     id: str
     name: str
@@ -30,6 +48,13 @@ class ModelOut(BaseModel):
     is_default: bool = False
     request_config: dict | None = None
     created_at: datetime
+
+    @field_validator("request_config")
+    @classmethod
+    def hide_literal_credentials(cls, config: dict | None) -> dict | None:
+        # A caller can put a real key straight into a header instead of using
+        # {{api_key}}. It is stored so requests work, but never sent back.
+        return _hide_header_values(config) if config else config
 
     class Config:
         from_attributes = True
